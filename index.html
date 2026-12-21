@@ -25,21 +25,25 @@
                     <label><input type="radio" name="gift" value="gift2.png"><img src="gift2.png" alt="Gift 2"></label>
                     <label><input type="radio" name="gift" value="gift3.png"><img src="gift3.png" alt="Gift 3"></label>
                 </div>
-                <label>From (optional)<input name="from" maxlength="40" placeholder="your name"></label>
-                <label>Message<textarea name="msg" rows="3" maxlength="300" required placeholder="write something nice..."></textarea></label>
+                <label>From (optional)<input id="nameInput" name="from" maxlength="40" placeholder="your name"></label>
+                <label>Message<textarea id="messageInput" name="msg" rows="3" maxlength="300" required placeholder="write something nice..."></textarea></label>
                 <div class="actions">
                     <button type="submit">hang it!</button>
-                    <button type="button" class="outline" id="closeWrite">cancel</button>
+                    <button type="button" class="outline" id="formCancel">cancel</button>
                 </div>
             </form>
         </dialog>
 
         <dialog id="readBox">
-            <h2 id="readFrom"></h2>
-            <p id="readMsg"></p>
-            <button type="button" id="closeRead">close</button>
+            <img id="readGift" alt="Gift">
+            <h2 id="readName"></h2>
+            <p id="readMessage"></p>
+            <button type="button" id="closeButton">close</button>
         </dialog>
 
+        <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+        <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
         <script src="script.js"></script>
     </body>
+    
 </html>

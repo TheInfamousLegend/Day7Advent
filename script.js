@@ -1,95 +1,121 @@
+const firebaseConfig = {
+    apiKey: "AIzaSyB3PAULlNE1UecidFrcJg0v1fNKIYOtAYg",
+    authDomain: "christmastree-a6f49.firebaseapp.com",
+    databaseURL: "https://christmastree-a6f49-default-rtdb.firebaseio.com",
+    projectId: "christmastree-a6f49",
+    storageBucket: "christmastree-a6f49.firebasestorage.app",
+    messagingSenderId: "203819093124",
+    appId: "1:203819093124:web:76b496562fac0a467c46d1",
+    measurementId: "G-2ZBDNJKMFL"
+};
+ 
+firebase.initializeApp(firebaseConfig);
+const notebook = firebase.database().ref("gifts");
+ 
+ 
 const tree = document.getElementById("tree");
-const treeImg = document.getElementById("treeImg");
 const count = document.getElementById("count");
 const hint = document.getElementById("hint");
-const hangBtn = document.getElementById("hangButton");
-const cancelBtn = document.getElementById("cancelButton");
+const hangButton = document.getElementById("hangButton");
+const cancelButton = document.getElementById("cancelButton");
+ 
 const writeBox = document.getElementById("writeBox");
 const form = document.getElementById("form");
-const closeWrite = document.getElementById("closeWrite");
+const nameInput = document.getElementById("nameInput");
+const messageInput = document.getElementById("messageInput");
+const formCancel = document.getElementById("formCancel");
+ 
 const readBox = document.getElementById("readBox");
-const readFrom = document.getElementById("readFrom");
-const readMsg = document.getElementById("readMsg");
-const closeRead = document.getElementById("closeRead");
-
-// shortcut: stored in localStorage (this browser only); swap for a backend to share gifts across visitors
-let gifts = [];
-try {
-    const saved = JSON.parse(localStorage.getItem("gifts") || "[]");
-    if (Array.isArray(saved)) gifts = saved;
-} catch {
-    gifts = [];
-}
-
-let pending = null;
-
-function setPlacing(on) {
-    tree.classList.toggle("placing", on);
-    hint.hidden = !on;
-    cancelBtn.hidden = !on;
-    hangBtn.hidden = on;
-}
-
-function render() {
-    tree.querySelectorAll(".gift").forEach((el) => el.remove());
-    count.textContent = `${gifts.length} gift${gifts.length === 1 ? "" : "s"}!`;
-
-    gifts.forEach((g) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "gift";
-        btn.style.left = `${g.x}%`;
-        btn.style.top = `${g.y}%`;
-        btn.ariaLabel = g.from ? `Gift from ${g.from}` : "Open gift";
-
-        const img = document.createElement("img");
-        img.src = g.img;
-        img.alt = "";
-        btn.append(img);
-
-        btn.addEventListener("click", () => {
-            readFrom.textContent = g.from ? `From ${g.from}` : "A gift for you!";
-            readMsg.textContent = g.msg;
-            readBox.showModal();
-        });
-        tree.append(btn);
+const readGift = document.getElementById("readGift");
+const readMessage = document.getElementById("readMessage");
+const readName = document.getElementById("readName");
+const closeButton = document.getElementById("closeButton");
+ 
+ 
+let tapX = 0;
+let tapY = 0;
+let giftCount = 0;
+let placing = false;
+ 
+ 
+function showGift(gift) {
+    const image = document.createElement("img");
+    image.src = gift.picture;
+    image.className = "gift";
+    image.style.left = gift.x + "%";
+    image.style.top = gift.y + "%";
+ 
+    image.addEventListener("click", function () {
+        readGift.src = gift.picture;
+        readMessage.textContent = gift.message;
+        readName.textContent = "from " + gift.name;
+        readBox.showModal();
     });
+ 
+    tree.appendChild(image);
+ 
+    giftCount = giftCount + 1;
+    count.textContent = "gifts: " + giftCount;
 }
-
-hangBtn.addEventListener("click", () => setPlacing(true));
-cancelBtn.addEventListener("click", () => setPlacing(false));
-closeWrite.addEventListener("click", () => writeBox.close());
-closeRead.addEventListener("click", () => readBox.close());
-
-treeImg.addEventListener("click", (e) => {
-    if (!tree.classList.contains("placing")) return;
-    const r = treeImg.getBoundingClientRect();
-    pending = {
-        x: ((e.clientX - r.left) / r.width) * 100,
-        y: ((e.clientY - r.top) / r.height) * 100,
-    };
+ 
+ 
+notebook.on("child_added", function (snapshot) {
+    showGift(snapshot.val());
+});
+ 
+ 
+hangButton.addEventListener("click", function () {
+    placing = true;
+    tree.classList.add("placing");
+    hint.hidden = false;
+    hangButton.hidden = true;
+    cancelButton.hidden = false;
+});
+ 
+function stopPlacing() {
+    placing = false;
+    tree.classList.remove("placing");
+    hint.hidden = true;
+    hangButton.hidden = false;
+    cancelButton.hidden = true;
+}
+ 
+cancelButton.addEventListener("click", stopPlacing);
+ 
+ 
+tree.addEventListener("click", function (event) {
+    if (!placing) return;
+ 
+    const box = tree.getBoundingClientRect();
+    tapX = Math.round((event.clientX - box.left) / box.width * 100);
+    tapY = Math.round((event.clientY - box.top) / box.height * 100);
+ 
+    stopPlacing();
     writeBox.showModal();
 });
-
-form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    if (!pending) return;
-    const data = new FormData(form);
-    const msg = String(data.get("msg") || "").trim();
-    if (!msg) return;
-
-    gifts.push({
-        img: String(data.get("gift") || "gift1.png"),
-        from: String(data.get("from") || "").trim(),
-        msg,
-        ...pending,
+ 
+ 
+form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    const picture = form.querySelector("input[name='gift']:checked").value;
+ 
+    notebook.push({
+        name: nameInput.value.trim(),
+        message: messageInput.value.trim(),
+        picture: picture,
+        x: tapX,
+        y: tapY
     });
-    localStorage.setItem("gifts", JSON.stringify(gifts));
-    form.reset();
-    pending = null;
+ 
+    messageInput.value = "";
     writeBox.close();
-    setPlacing(false);
-    render();
 });
-
-render();
+ 
+ 
+formCancel.addEventListener("click", function () {
+    writeBox.close();
+});
+ 
+closeButton.addEventListener("click", function () {
+    readBox.close();
+});
